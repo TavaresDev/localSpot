@@ -130,6 +130,7 @@ export const events = pgTable("events", {
   endTime: timestamp("endTime").notNull(),
   isRecurring: boolean("isRecurring").notNull().default(false),
   recurrenceData: jsonb("recurrenceData"),
+  photos: jsonb("photos").default([]),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
