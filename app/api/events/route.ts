@@ -19,6 +19,7 @@ const createEventSchema = z.object({
     interval: z.number().min(1).max(12),
     endDate: z.string().datetime().optional(),
   }).optional(),
+  photos: z.array(z.string()).default([]),
 });
 
 const eventQuerySchema = z.object({
@@ -96,6 +97,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       endTime: events.endTime,
       isRecurring: events.isRecurring,
       recurrenceData: events.recurrenceData,
+      photos: events.photos,
       createdAt: events.createdAt,
       updatedAt: events.updatedAt,
       spot: {
@@ -185,6 +187,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     endTime: endTime,
     isRecurring: validatedData.isRecurring,
     recurrenceData: validatedData.recurrenceData,
+    photos: validatedData.photos,
   };
 
   const [createdEvent] = await db
@@ -202,6 +205,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       endTime: events.endTime,
       isRecurring: events.isRecurring,
       recurrenceData: events.recurrenceData,
+      photos: events.photos,
       createdAt: events.createdAt,
       updatedAt: events.updatedAt,
       spot: {
