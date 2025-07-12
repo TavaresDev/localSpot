@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db/drizzle";
 import { moderationQueue, user } from "@/db/schema";
-import { requireModerator } from "@/lib/auth-server";
+import { requireModerator, validateSession } from "@/lib/auth-server";
 import { withErrorHandling, APIException } from "@/lib/api-error";
 import { eq, desc, asc, and, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -91,7 +91,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 });
 
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  await requireModerator();
+  // Regular users can submit content for moderation, not just moderators
+  await validateSession();
   
   const body = await request.json();
   const { contentType, contentId } = z.object({

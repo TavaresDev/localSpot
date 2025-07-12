@@ -214,9 +214,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const validatedData = createSpotSchema.parse(body);
 
   // Determine initial status based on user role
-  let initialStatus = "pending";
+  let initialStatus = "draft";  // Regular users create draft spots
   if (currentUser.role === "admin" || currentUser.role === "moderator") {
-    initialStatus = "approved";
+    initialStatus = "approved";  // Admins/moderators get auto-approved spots
   }
 
   const newSpot = {
