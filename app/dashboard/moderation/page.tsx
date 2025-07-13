@@ -9,10 +9,12 @@ import {
   Check,
   X,
   Clock,
-  Shield
+  Shield,
+  RefreshCw
 } from "lucide-react";
 import { SpotCard } from "@/components/spots/spot-card";
 import { SpotWithUser } from "@/lib/types/spots";
+import { toast } from "sonner";
 
 // Types for moderation
 interface ModerationItem {
@@ -29,6 +31,8 @@ interface ModerationItem {
     name: string;
     image?: string;
   };
+  // Include the actual spot data
+  spot?: SpotWithUser;
 }
 
 interface ModerationResponse {
@@ -41,60 +45,25 @@ interface ModerationResponse {
 }
 
 export default function ModerationPage() {
-  // NEW: Direct spots fetching
-  const [allSpots, setAllSpots] = useState<SpotWithUser[]>([]);
+  const [moderationItems, setModerationItems] = useState<ModerationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("pending");
-
-  // OLD: Moderation queue system (commented out for now)
-  const [moderationItems, setModerationItems] = useState<ModerationItem[]>([]);
-  const [spots, setSpots] = useState<Record<string, SpotWithUser>>({});
-
-  const fetchAllSpots = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(`/api/spots?limit=100`);
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch spots");
-      }
-
-      const data = await response.json();
-      setAllSpots(data.spots || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchAllSpots();
-  }, [fetchAllSpots]);
-
-  // OLD: Moderation queue fetching (commented out)
+  const [refreshing, setRefreshing] = useState(false);
 
   const fetchModerationQueue = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/moderation?status=${activeTab}&contentType=spot`);
+      setError(null);
+
+      const response = await fetch(`/api/moderation?status=${activeTab}&contentType=spot&limit=50`);
 
       if (!response.ok) {
         throw new Error("Failed to fetch moderation queue");
       }
 
       const data: ModerationResponse = await response.json();
-      setModerationItems(data.moderationQueue);
-
-      // Fetch spot details for each moderation item
-      const spotIds = data.moderationQueue
-        .filter(item => item.contentType === "spot")
-        .map(item => item.contentId);
-
-      if (spotIds.length > 0) {
-        await fetchSpotDetails(spotIds);
-      }
+      setModerationItems(data.moderationQueue || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -102,31 +71,16 @@ export default function ModerationPage() {
     }
   }, [activeTab]);
 
-  const fetchSpotDetails = async (spotIds: string[]) => {
-    try {
-      const spotPromises = spotIds.map(async (id) => {
-        const response = await fetch(`/api/spots/${id}`);
-        if (response.ok) {
-          return response.json();
-        }
-        return null;
-      });
-
-      const spotResults = await Promise.all(spotPromises);
-      const spotsMap: Record<string, SpotWithUser> = {};
-
-      spotResults.forEach((spot) => {
-        if (spot) {
-          spotsMap[spot.id] = spot;
-        }
-      });
-
-      setSpots(spotsMap);
-    } catch (err) {
-      console.error("Error fetching spot details:", err);
-    }
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await fetchModerationQueue();
+    setRefreshing(false);
+    toast.success("Moderation queue refreshed");
   };
 
+  useEffect(() => {
+    fetchModerationQueue();
+  }, [fetchModerationQueue]);
 
   const handleModeration = async (itemId: string, action: "approve" | "reject", feedback?: string) => {
     try {
@@ -137,7 +91,7 @@ export default function ModerationPage() {
         },
         body: JSON.stringify({
           action,
-          feedback,
+          feedback: feedback || (action === "reject" ? "Does not meet community guidelines" : undefined),
         }),
       });
 
@@ -145,14 +99,30 @@ export default function ModerationPage() {
         throw new Error("Failed to update moderation status");
       }
 
+      toast.success(`Spot ${action === "approve" ? "approved" : "rejected"} successfully`);
+      
       // Refresh the moderation queue
       await fetchModerationQueue();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+      toast.error(err instanceof Error ? err.message : "An error occurred");
     }
   };
 
-  if (loading) {
+
+  // Calculate stats
+  const pendingCount = moderationItems.filter(item => item.status === "pending").length;
+  const approvedToday = moderationItems.filter(item => 
+    item.status === "approved" && 
+    item.reviewedAt &&
+    new Date(item.reviewedAt).toDateString() === new Date().toDateString()
+  ).length;
+  const rejectedToday = moderationItems.filter(item => 
+    item.status === "rejected" && 
+    item.reviewedAt &&
+    new Date(item.reviewedAt).toDateString() === new Date().toDateString()
+  ).length;
+
+  if (loading && !refreshing) {
     return (
       <div className="container mx-auto py-6">
         <div className="flex items-center justify-center h-64">
@@ -183,11 +153,22 @@ export default function ModerationPage() {
   return (
     <div className="container mx-auto py-6 space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Content Moderation</h1>
-        <p className="text-muted-foreground mt-2">
-          Review and approve community-submitted spots
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Content Moderation</h1>
+          <p className="text-muted-foreground mt-2">
+            Review and approve community-submitted spots
+          </p>
+        </div>
+        <Button 
+          onClick={handleRefresh} 
+          disabled={refreshing}
+          variant="outline"
+          size="sm"
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
       {/* Stats */}
@@ -199,7 +180,7 @@ export default function ModerationPage() {
               <div>
                 <p className="text-sm font-medium">Pending Review</p>
                 <p className="text-2xl font-bold text-yellow-600">
-                  {moderationItems.filter(item => item.status === "pending").length}
+                  {activeTab === "pending" ? moderationItems.length : pendingCount}
                 </p>
               </div>
             </div>
@@ -212,10 +193,7 @@ export default function ModerationPage() {
               <div>
                 <p className="text-sm font-medium">Approved Today</p>
                 <p className="text-2xl font-bold text-green-600">
-                  {moderationItems.filter(item =>
-                    item.status === "approved" &&
-                    new Date(item.reviewedAt || "").toDateString() === new Date().toDateString()
-                  ).length}
+                  {activeTab === "approved" ? moderationItems.length : approvedToday}
                 </p>
               </div>
             </div>
@@ -228,10 +206,7 @@ export default function ModerationPage() {
               <div>
                 <p className="text-sm font-medium">Rejected Today</p>
                 <p className="text-2xl font-bold text-red-600">
-                  {moderationItems.filter(item =>
-                    item.status === "rejected" &&
-                    new Date(item.reviewedAt || "").toDateString() === new Date().toDateString()
-                  ).length}
+                  {activeTab === "rejected" ? moderationItems.length : rejectedToday}
                 </p>
               </div>
             </div>
@@ -257,8 +232,11 @@ export default function ModerationPage() {
             </Card>
           ) : (
             moderationItems.map((item) => {
-              const spot = spots[item.contentId];
-              if (!spot) return null;
+              if (!item.spot) return (
+                <div key={item.id} className="text-muted-foreground p-4">
+                  Spot data not available for {item.contentType} {item.contentId}
+                </div>
+              );
 
               return (
                 <Card key={item.id} className="border-yellow-200 bg-yellow-50/50">
@@ -275,8 +253,8 @@ export default function ModerationPage() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <SpotCard
-                      spot={spot}
-                      onViewDetails={() => window.open(`/spots/${spot.id}`, "_blank")}
+                      spot={item.spot}
+                      onViewDetails={() => window.open(`/spots/${item.spot!.id}`, "_blank")}
                       compact={true}
                     />
 
@@ -289,7 +267,7 @@ export default function ModerationPage() {
                         Approve
                       </Button>
                       <Button
-                        onClick={() => handleModeration(item.id, "reject", "Does not meet community guidelines")}
+                        onClick={() => handleModeration(item.id, "reject")}
                         variant="destructive"
                         className="flex-1"
                       >
@@ -305,84 +283,100 @@ export default function ModerationPage() {
         </TabsContent>
 
         <TabsContent value="approved" className="space-y-4">
-          {moderationItems.map((item) => {
-            const spot = spots[item.contentId];
-            if (!spot) return null;
+          {moderationItems.length === 0 ? (
+            <Card>
+              <CardContent className="p-8 text-center">
+                <Check className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground">No approved items found</p>
+              </CardContent>
+            </Card>
+          ) : (
+            moderationItems.map((item) => {
+              if (!item.spot) return null;
 
-            return (
-              <Card key={item.id} className="border-green-200 bg-green-50/50">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2">
-                      <Check className="h-5 w-5 text-green-600" />
-                      Approved
-                    </CardTitle>
-                    <div className="flex items-center gap-2">
-                      {item.moderator && (
-                        <Badge variant="outline">
-                          By {item.moderator.name}
+              return (
+                <Card key={item.id} className="border-green-200 bg-green-50/50">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
+                        <Check className="h-5 w-5 text-green-600" />
+                        Approved
+                      </CardTitle>
+                      <div className="flex items-center gap-2">
+                        {item.moderator && (
+                          <Badge variant="outline">
+                            By {item.moderator.name}
+                          </Badge>
+                        )}
+                        <Badge variant="secondary" className="bg-green-100 text-green-800">
+                          {new Date(item.reviewedAt || item.updatedAt).toLocaleDateString()}
                         </Badge>
-                      )}
-                      <Badge variant="secondary" className="bg-green-100 text-green-800">
-                        {new Date(item.reviewedAt || item.updatedAt).toLocaleDateString()}
-                      </Badge>
+                      </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <SpotCard
-                    spot={spot}
-                    onViewDetails={() => window.open(`/spots/${spot.id}`, "_blank")}
-                    compact={true}
-                  />
-                </CardContent>
-              </Card>
-            );
-          })}
+                  </CardHeader>
+                  <CardContent>
+                    <SpotCard
+                      spot={item.spot}
+                      onViewDetails={() => window.open(`/spots/${item.spot!.id}`, "_blank")}
+                      compact={true}
+                    />
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
         </TabsContent>
 
         <TabsContent value="rejected" className="space-y-4">
-          {moderationItems.map((item) => {
-            const spot = spots[item.contentId];
-            if (!spot) return null;
+          {moderationItems.length === 0 ? (
+            <Card>
+              <CardContent className="p-8 text-center">
+                <X className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground">No rejected items found</p>
+              </CardContent>
+            </Card>
+          ) : (
+            moderationItems.map((item) => {
+              if (!item.spot) return null;
 
-            return (
-              <Card key={item.id} className="border-red-200 bg-red-50/50">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2">
-                      <X className="h-5 w-5 text-red-600" />
-                      Rejected
-                    </CardTitle>
-                    <div className="flex items-center gap-2">
-                      {item.moderator && (
-                        <Badge variant="outline">
-                          By {item.moderator.name}
+              return (
+                <Card key={item.id} className="border-red-200 bg-red-50/50">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
+                        <X className="h-5 w-5 text-red-600" />
+                        Rejected
+                      </CardTitle>
+                      <div className="flex items-center gap-2">
+                        {item.moderator && (
+                          <Badge variant="outline">
+                            By {item.moderator.name}
+                          </Badge>
+                        )}
+                        <Badge variant="secondary" className="bg-red-100 text-red-800">
+                          {new Date(item.reviewedAt || item.updatedAt).toLocaleDateString()}
                         </Badge>
-                      )}
-                      <Badge variant="secondary" className="bg-red-100 text-red-800">
-                        {new Date(item.reviewedAt || item.updatedAt).toLocaleDateString()}
-                      </Badge>
+                      </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <SpotCard
-                    spot={spot}
-                    onViewDetails={() => window.open(`/spots/${spot.id}`, "_blank")}
-                    compact={true}
-                  />
-                  {item.feedback && (
-                    <div className="p-3 bg-red-100 rounded-lg">
-                      <p className="text-sm text-red-800">
-                        <strong>Rejection reason:</strong> {item.feedback}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <SpotCard
+                      spot={item.spot}
+                      onViewDetails={() => window.open(`/spots/${item.spot!.id}`, "_blank")}
+                      compact={true}
+                    />
+                    {item.feedback && (
+                      <div className="p-3 bg-red-100 rounded-lg">
+                        <p className="text-sm text-red-800">
+                          <strong>Rejection reason:</strong> {item.feedback}
+                        </p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
         </TabsContent>
       </Tabs>
     </div>

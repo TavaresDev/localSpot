@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db/drizzle";
-import { moderationQueue, user } from "@/db/schema";
+import { moderationQueue, user, spots } from "@/db/schema";
 import { requireModerator, validateSession } from "@/lib/auth-server";
 import { withErrorHandling, APIException } from "@/lib/api-error";
 import { eq, desc, asc, and, sql } from "drizzle-orm";
@@ -64,10 +64,65 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     : asc(moderationQueue.createdAt);
 
   // Complete query with all operations
-  const results = await queryWithWhere
+  const moderationResults = await queryWithWhere
     .orderBy(sortOrder)
     .limit(params.limit)
     .offset(params.offset);
+
+  // For each moderation item, fetch the associated spot data if contentType is "spot"
+  const enrichedResults = await Promise.all(
+    moderationResults.map(async (item) => {
+      if (item.contentType === "spot") {
+        try {
+          const spotData = await db
+            .select({
+              id: spots.id,
+              name: spots.name,
+              description: spots.description,
+              locationLat: spots.locationLat,
+              locationLng: spots.locationLng,
+              visibility: spots.visibility,
+              spotType: spots.spotType,
+              difficulty: spots.difficulty,
+              startLat: spots.startLat,
+              startLng: spots.startLng,
+              endLat: spots.endLat,
+              endLng: spots.endLng,
+              bestTimes: spots.bestTimes,
+              safetyNotes: spots.safetyNotes,
+              rules: spots.rules,
+              photos: spots.photos,
+              status: spots.status,
+              createdAt: spots.createdAt,
+              updatedAt: spots.updatedAt,
+              userId: spots.userId,
+              user: {
+                id: user.id,
+                name: user.name,
+                image: user.image,
+              },
+            })
+            .from(spots)
+            .leftJoin(user, eq(spots.userId, user.id))
+            .where(eq(spots.id, item.contentId))
+            .limit(1);
+
+          return {
+            ...item,
+            spot: spotData[0] || null,
+          };
+        } catch (error) {
+          console.error("Error fetching spot data:", error);
+          return {
+            ...item,
+            spot: null,
+          };
+        }
+      }
+      
+      return item;
+    })
+  );
 
   // Get total count with same conditions
   const baseCountQuery = db
@@ -81,7 +136,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const [{ count: total }] = await countQuery;
 
   return NextResponse.json({
-    moderationQueue: results,
+    moderationQueue: enrichedResults,
     pagination: {
       limit: params.limit,
       offset: params.offset,
