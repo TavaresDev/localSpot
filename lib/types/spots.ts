@@ -13,36 +13,38 @@ export type NewCollection = InferInsertModel<typeof collections>;
 export type ModerationQueue = InferSelectModel<typeof moderationQueue>;
 export type NewModerationQueue = InferInsertModel<typeof moderationQueue>;
 
-export type SpotType = 
+export type SpotType =
   | "downhill"
   | "freeride"
-  | "freestyle"
-  | "cruising"
   | "dancing"
-  | "pumping";
+  | "cruising"
+  | "flatland"
+  | "longDistance"
+  | "bowl"
+  | "pumptrack";
 
-export type SpotDifficulty = 
+export type SpotDifficulty =
   | "beginner"
-  | "intermediate" 
+  | "intermediate"
   | "advanced"
   | "expert";
 
-export type SpotVisibility = 
+export type SpotVisibility =
   | "public"
   | "private"
   | "friends";
 
-export type SpotStatus = 
+export type SpotStatus =
   | "pending"
   | "approved"
   | "rejected";
 
-export type UserRole = 
+export type UserRole =
   | "user"
   | "moderator"
   | "admin";
 
-export type ModerationStatus = 
+export type ModerationStatus =
   | "pending"
   | "approved"
   | "rejected";
@@ -98,7 +100,7 @@ export interface PaginatedResponse<T> {
 }
 
 // Zod schema helpers for API validation
-export const SPOT_TYPES = ["downhill", "freeride", "freestyle", "cruising", "dancing", "pumping"] as const;
+export const SPOT_TYPES = ["downhill", "freeride", "cruising", 'dancing', "flatland", "longDistance", "bowl", "pumptrack"] as const;
 export const SPOT_DIFFICULTIES = ["beginner", "intermediate", "advanced", "expert"] as const;
 export const SPOT_VISIBILITIES = ["public", "private", "friends"] as const;
 export const SPOT_STATUSES = ["draft", "pending", "approved", "rejected"] as const;
@@ -116,21 +118,15 @@ export interface SpotTypeConfig {
 export const SPOT_TYPE_CONFIG: Record<string, SpotTypeConfig> = {
   downhill: {
     icon: "🏔️",
-    color: "#EF4444", 
+    color: "#EF4444",
     displayName: "Downhill",
     description: "Fast descents with technical turns"
   },
   freeride: {
-    icon: "🛣️", 
+    icon: "🛣️",
     color: "#F59E0B",
-    displayName: "Freeride", 
+    displayName: "Freeride",
     description: "Open road riding with freedom to carve"
-  },
-  freestyle: {
-    icon: "🛴",
-    color: "#8B5CF6", 
-    displayName: "Freestyle",
-    description: "Tricks and technical riding"
   },
   cruising: {
     icon: "🏞️",
@@ -141,13 +137,13 @@ export const SPOT_TYPE_CONFIG: Record<string, SpotTypeConfig> = {
   dancing: {
     icon: "💃",
     color: "#EC4899",
-    displayName: "Dancing", 
+    displayName: "Dancing",
     description: "Flowing dance moves on the board"
   },
-  pumping: {
+  pumptrack: {
     icon: "⚡",
     color: "#06B6D4",
-    displayName: "Pumping", 
+    displayName: "Pumptrack",
     description: "Generate speed through pumping motion"
   },
 } as const;

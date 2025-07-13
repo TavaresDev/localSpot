@@ -27,7 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Loader2, MapPin } from "lucide-react";
 import { useSpotForm } from "@/lib/hooks/useSpotForm";
-import { SPOT_TYPES, SPOT_DIFFICULTIES } from "@/lib/types/spots";
+import { SPOT_TYPES, SPOT_DIFFICULTIES, getSpotTypeDisplay as getSpotDisplay } from "@/lib/types/spots";
 import { authClient } from "@/lib/auth-client";
 
 interface SpotCreationModalProps {
@@ -265,15 +265,7 @@ export function SpotCreationModal({
 
 // Helper functions for display formatting
 function getSpotTypeDisplay(type: string): string {
-  const displays: Record<string, string> = {
-    downhill: "🏔️ Downhill",
-    freeride: "🛣️ Freeride", 
-    freestyle: "🛴 Freestyle",
-    cruising: "🏞️ Cruising",
-    dancing: "💃 Dancing",
-    pumping: "⚡ Pumping",
-  };
-  return displays[type] || type;
+  return getSpotDisplay(type);
 }
 
 function getDifficultyDisplay(difficulty: string): string {

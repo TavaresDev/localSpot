@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useEventForm, UseEventFormOptions } from "@/lib/hooks/useEventForm";
-import { SpotWithUser } from "@/lib/types/spots";
+import { SpotWithUser, getSpotTypeIcon as getSpotIcon } from "@/lib/types/spots";
 import {
   Form,
   FormControl,
@@ -100,15 +100,7 @@ export function EventForm({
   };
 
   const getSpotTypeIcon = (spotType: string) => {
-    switch (spotType) {
-      case "downhill": return "🏔️";
-      case "freeride": return "🛣️";
-      case "freestyle": return "🛴";
-      case "cruising": return "🏞️";
-      case "dancing": return "💃";
-      case "pumping": return "⚡";
-      default: return "📍";
-    }
+    return getSpotIcon(spotType);
   };
 
   const getDifficultyColor = (difficulty: string) => {

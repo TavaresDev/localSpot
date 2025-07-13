@@ -52,10 +52,12 @@ export function SpotCard({
     switch (spot.spotType) {
       case "downhill": return "/placeholders/downhill.svg";
       case "freeride": return "/placeholders/freeride.svg";
-      case "freestyle": return "/placeholders/freestyle.svg";
-      case "cruising": return "/placeholders/cruising.svg";
       case "dancing": return "/placeholders/dancing.svg";
-      case "pumping": return "/placeholders/pumping.svg";
+      case "cruising": return "/placeholders/cruising.svg";
+      case "flatland": return "/placeholders/flatland.svg";
+      case "longDistance": return "/placeholders/longDistance.svg";
+      case "bowl": return "/placeholders/bowl.svg";
+      case "pumptrack": return "/placeholders/pumping.svg";
       default: return "/placeholders/default-spot.svg";
     }
   };

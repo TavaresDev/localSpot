@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { EventWithSpot, RecurrenceData } from "@/lib/types/spots";
+import { EventWithSpot, RecurrenceData, getSpotTypeIcon as getSpotIcon } from "@/lib/types/spots";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useEvent } from "@/lib/hooks/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,15 +64,7 @@ export default function EventDetailsPage() {
   };
 
   const getSpotTypeIcon = (spotType: string) => {
-    switch (spotType) {
-      case "downhill": return "🏔️";
-      case "freeride": return "🛣️";
-      case "freestyle": return "🛴";
-      case "cruising": return "🏞️";
-      case "dancing": return "💃";
-      case "pumping": return "⚡";
-      default: return "📍";
-    }
+    return getSpotIcon(spotType);
   };
 
   const getDifficultyColor = (difficulty: string) => {

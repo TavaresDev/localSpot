@@ -1,7 +1,7 @@
 "use client";
 
 import { Map, AdvancedMarker, Pin, MapCameraChangedEvent, MapCameraProps } from "@vis.gl/react-google-maps";
-import { SpotWithUser, EventWithSpot } from "@/lib/types/spots";
+import { SpotWithUser, EventWithSpot, getSpotTypeColor as getSpotColor, getSpotTypeIcon as getSpotIcon } from "@/lib/types/spots";
 import { SpotCreationModal } from "./spot-creation-modal";
 import { useState, useCallback, useEffect } from "react";
 
@@ -169,27 +169,11 @@ export function MapView({
 }
 
 function getSpotTypeColor(spotType: string): string {
-  const colorMap: Record<string, string> = {
-    downhill: "#EF4444",
-    freeride: "#F59E0B",
-    freestyle: "#8B5CF6",
-    cruising: "#10B981",
-    dancing: "#EC4899",
-    pumping: "#06B6D4",
-  };
-  return colorMap[spotType] || "#3B82F6";
+  return getSpotColor(spotType);
 }
 
 function getSpotTypeEmoji(spotType: string): string {
-  const emojiMap: Record<string, string> = {
-    downhill: "🏔️",
-    freeride: "🛣️",
-    freestyle: "🛴",
-    cruising: "🏞️",
-    dancing: "💃",
-    pumping: "⚡",
-  };
-  return emojiMap[spotType] || "📍";
+  return getSpotIcon(spotType);
 }
 
 function getEventStatusColor(event: EventWithSpot): string {

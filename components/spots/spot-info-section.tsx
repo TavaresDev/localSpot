@@ -14,6 +14,7 @@ import {
   Navigation,
   Camera
 } from "lucide-react";
+import Image from "next/image";
 
 interface SpotInfoSectionProps {
   spot: SpotWithUser & {
@@ -33,6 +34,25 @@ export function SpotInfoSection({ spot }: any) {
       case "advanced": return "bg-orange-500 text-white";
       case "expert": return "bg-red-500 text-white";
       default: return "bg-gray-500 text-white";
+    }
+  };
+
+  const getSpotImage = () => {
+    // Check if spot has photos (string URLs)
+    if (Array.isArray(spot.photos) && spot.photos.length > 0 && typeof spot.photos[0] === 'string') {
+      return spot.photos[0];
+    }
+
+    // Return spot type specific placeholder
+    switch (spot.spotType) {
+      case "downhill": return "/placeholders/downhill.svg";
+      case "freeride": return "/placeholders/freeride.svg";
+      case "cruising": return "/placeholders/cruising.svg";
+      case "flatland": return "/placeholders/flatland.svg";
+      case "longDistance": return "/placeholders/longDistance.svg";
+      case "bowl": return "/placeholders/bowl.svg";
+      case "pumptrack": return "/placeholders/pumptrack.svg";
+      default: return "/placeholders/default-spot.svg";
     }
   };
 
@@ -183,22 +203,69 @@ export function SpotInfoSection({ spot }: any) {
         </Card>
       )}
 
-      {/* Photos */}
-      {spot.photos && Array.isArray(spot.photos) && spot.photos.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center text-lg">
-              <Camera className="mr-2 h-5 w-5" />
-              Photos ({(spot.photos as string[]).length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Photo gallery coming soon - {(spot.photos as string[]).length} photo{(spot.photos as string[]).length > 1 ? 's' : ''} available
-            </p>
-          </CardContent>
-        </Card>
-      )}
+      {/* Photos Gallery */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center text-lg">
+            <Camera className="mr-2 h-5 w-5" />
+            Photos
+            {spot.photos && Array.isArray(spot.photos) && spot.photos.length > 0 && (
+              <span className="ml-2 text-sm text-muted-foreground">
+                ({spot.photos.length})
+              </span>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {/* Main Image */}
+            <div className="relative aspect-video rounded-lg overflow-hidden bg-muted">
+              <Image
+                src={getSpotImage()}
+                alt={spot.name}
+                fill
+                className="object-cover transition-transform duration-300 hover:scale-105"
+                onError={(e) => {
+                  // Fallback to generic placeholder if specific one fails
+                  e.currentTarget.src = "/placeholders/default-spot.svg";
+                }}
+              />
+            </div>
+
+            {/* Additional Photos Gallery */}
+            {spot.photos && Array.isArray(spot.photos) && spot.photos.length > 1 && (
+              <div className="space-y-3">
+                <h4 className="text-sm font-medium text-muted-foreground">
+                  Additional Photos ({spot.photos.length - 1} more)
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {(spot.photos as string[]).slice(1).map((photo, index) => (
+                    <div key={index} className="relative aspect-square rounded-md overflow-hidden bg-muted">
+                      <Image
+                        src={photo}
+                        alt={`${spot.name} - Photo ${index + 2}`}
+                        fill
+                        className="object-cover transition-transform duration-300 hover:scale-105 cursor-pointer"
+                        onError={(e) => {
+                          // Fallback to generic placeholder if photo fails
+                          e.currentTarget.src = "/placeholders/default-spot.svg";
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* No additional photos message */}
+            {(!spot.photos || !Array.isArray(spot.photos) || spot.photos.length === 0) && (
+              <p className="text-sm text-muted-foreground">
+                Showing placeholder image for {spot.spotType} spots. Upload photos to showcase this spot!
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

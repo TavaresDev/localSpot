@@ -1,0 +1,16 @@
+<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bowlGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4338CA;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="#e0e7ff"/>
+  <ellipse cx="200" cy="280" rx="180" ry="100" fill="url(#bowlGrad)"/>
+  <ellipse cx="200" cy="270" rx="150" ry="80" fill="#4F46E5" opacity="0.8"/>
+  <ellipse cx="200" cy="260" rx="120" ry="60" fill="#3730A3" opacity="0.6"/>
+  <circle cx="120" cy="120" r="15" fill="#818CF8" opacity="0.7"/>
+  <circle cx="280" cy="100" r="12" fill="#818CF8" opacity="0.7"/>
+  <path d="M80,240 Q200,180 320,240" stroke="#312E81" stroke-width="3" fill="none" opacity="0.8"/>
+  <text x="200" y="250" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="white">BOWL</text>
+</svg>
