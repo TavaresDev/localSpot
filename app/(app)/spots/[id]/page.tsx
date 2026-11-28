@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { useSpot } from "@/lib/hooks/queries";
 import { SpotInfoSection } from "@/components/spots/spot-info-section";
 import { SpotEventsSection } from "@/components/spots/spot-events-section";
+import { AddPhotoButton } from "@/components/spots/add-photo-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -228,6 +229,15 @@ export default function SpotDetailsPage() {
                     View on Map
                   </Link>
                 </Button>
+
+                <AddPhotoButton
+                
+                  spotId={spot.id}
+                  currentPhotos={Array.isArray(spot.photos) ? spot.photos : []}
+                  onPhotoAdded={() => refetch()}
+                  variant="outline"
+                  size="default"
+                />
 
                 {/* Make Public button for spot owners */}
                 {isOwner && (spot.status === "draft" || spot.status === "rejected") && (

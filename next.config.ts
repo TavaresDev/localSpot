@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "jdj14ctwppwprnqu.public.blob.vercel-storage.com",
+        hostname: "*.public.blob.vercel-storage.com",
       },
       {
         protocol: "https",

@@ -12,7 +12,7 @@ export default function AppLayout({
         {children}
       </main>
       <MobileNav />
-      {/* <CreateSpotFAB /> */}
+      <CreateSpotFAB />
       <LocationHomingFAB />
     </div>
   );

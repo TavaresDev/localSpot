@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,8 @@ import {
   LogOut,
   Settings,
 } from "lucide-react";
+import { SmartLocationPicker } from "@/components/spots/smart-location-picker";
+import { QuickSpotForm } from "@/components/spots/quick-spot-form";
 
 const publicNavItems = [
   {
@@ -182,12 +185,65 @@ export function CreateSpotFAB() {
   if (!showFAB) return null;
 
   return (
-    <Link
-      href="/spots/create"
-      className="fixed bottom-40 right-2 z-40 bg-primary text-primary-foreground rounded-full p-4 shadow-lg hover:bg-primary/90 transition-colors lg:bottom-4"
-    >
-      <Plus className="h-6 w-6" />
-      <span className="sr-only">Create new spot</span>
-    </Link>
+    <SmartCreateSpotFAB />
+  );
+}
+
+// Smart FAB component with modal workflow
+function SmartCreateSpotFAB() {
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [showQuickForm, setShowQuickForm] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState<{
+    lat: number;
+    lng: number;
+    placeName?: string;
+    placeData?: any;
+  } | null>(null);
+
+  const handleLocationSelected = (location: any) => {
+    setSelectedLocation(location);
+    setShowLocationPicker(false);
+    setShowQuickForm(true);
+  };
+
+  const handleSpotCreated = (spotId: string) => {
+    setShowQuickForm(false);
+    setSelectedLocation(null);
+    // Navigate to the new spot
+    window.location.href = `/spots/${spotId}`;
+  };
+
+  const handleCloseAll = () => {
+    setShowLocationPicker(false);
+    setShowQuickForm(false);
+    setSelectedLocation(null);
+  };
+
+  return (
+    <>
+      <Button
+        onClick={() => setShowLocationPicker(true)}
+        className="fixed bottom-40 right-2 z-40 bg-primary text-primary-foreground rounded-full p-4 shadow-lg hover:bg-primary/90 transition-colors lg:bottom-4"
+        size="lg"
+      >
+        <Plus className="h-6 w-6" />
+        <span className="sr-only">Create new spot</span>
+      </Button>
+
+      <SmartLocationPicker
+        isOpen={showLocationPicker}
+        onClose={() => setShowLocationPicker(false)}
+        onLocationSelected={handleLocationSelected}
+      />
+
+      {selectedLocation && (
+        <QuickSpotForm
+          isOpen={showQuickForm}
+          onClose={handleCloseAll}
+          location={selectedLocation}
+          onSpotCreated={handleSpotCreated}
+        />
+      )}
+    </>
   );
 }
